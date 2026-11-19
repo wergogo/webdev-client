@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { FaUserCircle } from "react-icons/fa";
 import {
@@ -8,40 +8,46 @@ import {
   useAccountContext,
   type User,
 } from "../../../../account/AccountContext";
+import * as accountClient from "../../../../account/client";
+import * as coursesClient from "../../../client";
 import { useUsersStore } from "../../../../store/usersStore";
-import { useEnrollmentsStore } from "../../../../store/enrollmentsStore";
 
 export default function PeopleTable() {
   const { cid } = useParams();
   const courseId = String(cid);
   const users = useUsersStore((state) => state.users);
+  const setUsers = useUsersStore((state) => state.setUsers);
   const addUser = useUsersStore((state) => state.addUser);
   const updateUser = useUsersStore((state) => state.updateUser);
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
-  const enroll = useEnrollmentsStore((state) => state.enroll);
-  const unenroll = useEnrollmentsStore((state) => state.unenroll);
+  const removeUser = useUsersStore((state) => state.removeUser);
   const { currentUser } = useAccountContext();
   const canEdit = currentUser?.role !== "STUDENT";
   const [person, setPerson] = useState<User>(emptyUser);
-  const enrolled = users.filter((usr) =>
-    enrollments.some(
-      (enrollment) =>
-        enrollment.user === usr._id && enrollment.course === courseId,
-    ),
-  );
 
-  const addPerson = () => {
+  useEffect(() => {
+    const load = async () => {
+      setUsers(await accountClient.findUsersForCourse(courseId));
+    };
+    load();
+  }, [courseId, setUsers]);
+
+  const addPerson = async () => {
     if (person.firstName.trim() === "" && person.lastName.trim() === "") return;
-    const newUser = { ...person, _id: crypto.randomUUID() };
-    addUser(newUser);
-    enroll(newUser._id, courseId);
+    const created = await accountClient.createUserForCourse(courseId, person);
+    addUser(created);
     setPerson(emptyUser);
   };
 
-  const updatePerson = () => {
+  const updatePerson = async () => {
     if (!person._id) return;
-    updateUser(person);
+    const saved = await accountClient.updateUser(person);
+    updateUser(saved);
     setPerson(emptyUser);
+  };
+
+  const removePerson = async (userId: string) => {
+    await coursesClient.unenrollFromCourse(userId, courseId);
+    removeUser(userId);
   };
 
   return (
@@ -110,7 +116,7 @@ export default function PeopleTable() {
           </tr>
         </thead>
         <tbody>
-          {enrolled.map((user) => (
+          {users.map((user) => (
             <tr key={user._id} className="odd:bg-neutral-50">
               <td className="wd-full-name p-2 text-nowrap">
                 <FaUserCircle className="me-2 inline text-4xl text-neutral-500" />
@@ -134,7 +140,7 @@ export default function PeopleTable() {
                   <button
                     type="button"
                     className="wd-remove-person-click rounded bg-red-600 px-2 py-0.5 text-xs text-white"
-                    onClick={() => unenroll(user._id, courseId)}
+                    onClick={() => removePerson(user._id)}
                   >
                     Remove
                   </button>

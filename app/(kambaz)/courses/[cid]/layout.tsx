@@ -5,7 +5,8 @@ import { useParams, useRouter } from "next/navigation";
 import { FaAlignJustify } from "react-icons/fa6";
 import CourseNavigation from "./Navigation";
 import Breadcrumb from "./Breadcrumb";
-import { useCoursesStore } from "../../store/coursesStore";
+import * as client from "../client";
+import type { Course } from "../../store/coursesStore";
 import { useEnrollmentsStore } from "../../store/enrollmentsStore";
 import { useAccountContext } from "../../account/AccountContext";
 
@@ -16,24 +17,50 @@ export default function CoursesLayout({
 }>) {
   const { cid } = useParams();
   const courseId = typeof cid === "string" ? cid : "";
-  const courses = useCoursesStore((state) => state.courses);
-  const course = courses.find((c) => c._id === courseId);
+  const [course, setCourse] = useState<Course | undefined>(undefined);
   const [showCourseNav, setShowCourseNav] = useState(true);
   const enrollments = useEnrollmentsStore((state) => state.enrollments);
+  const setEnrollments = useEnrollmentsStore((state) => state.setEnrollments);
+  const [checked, setChecked] = useState(false);
   const { currentUser } = useAccountContext();
   const router = useRouter();
-  const allowed =
-    !currentUser ||
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setCourse(await client.findCourseById(courseId));
+      } catch {
+        setCourse(undefined);
+      }
+    };
+    load();
+  }, [courseId]);
+
+  useEffect(() => {
+    if (!currentUser) return;
+    const load = async () => {
+      try {
+        setEnrollments(await client.findMyEnrollments());
+      } finally {
+        setChecked(true);
+      }
+    };
+    load();
+  }, [currentUser, setEnrollments]);
+
+  const enrolled =
+    !!currentUser &&
     enrollments.some(
       (enrollment) =>
         enrollment.user === currentUser._id && enrollment.course === courseId,
     );
+  const blocked = !!currentUser && checked && !enrolled;
 
   useEffect(() => {
-    if (!allowed) router.push("/dashboard");
-  }, [allowed, router]);
+    if (blocked) router.push("/dashboard");
+  }, [blocked, router]);
 
-  if (!allowed) return null;
+  if ((currentUser && !checked) || blocked) return null;
   return (
     <div id="wd-courses">
       <h2 className="text-2xl font-semibold text-red-600">

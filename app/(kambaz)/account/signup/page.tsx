@@ -2,38 +2,46 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import axios from "axios";
 import { useRouter } from "next/navigation";
-import { useAccountContext } from "../AccountContext";
+import * as client from "../client";
+import { emptyUser, useAccountContext } from "../AccountContext";
 
 export default function Signup() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [verifyPassword, setVerifyPassword] = useState("");
+  const [error, setError] = useState("");
   const { setCurrentUser } = useAccountContext();
   const router = useRouter();
 
-  const signup = () => {
+  const signup = async () => {
     if (!username || !password) return;
-    if (password !== verifyPassword) return;
-    setCurrentUser({
-      _id: crypto.randomUUID(),
-      username,
-      password,
-      firstName: "",
-      lastName: "",
-      email: "",
-      role: "STUDENT",
-      loginId: "",
-      section: "",
-      lastActivity: "",
-      totalActivity: "",
-    });
-    router.push("/account/profile");
+    if (password !== verifyPassword) {
+      setError("Passwords do not match");
+      return;
+    }
+    try {
+      const current = await client.signup({ ...emptyUser, username, password });
+      setCurrentUser(current);
+      router.push("/account/profile");
+    } catch (e) {
+      setError(
+        axios.isAxiosError(e)
+          ? (e.response?.data?.message ?? e.message)
+          : "Unable to sign up",
+      );
+    }
   };
 
   return (
     <div id="wd-signup-screen" className="max-w-sm">
       <h1 className="mb-3 text-2xl font-semibold">Sign up</h1>
+      {error && (
+        <p id="wd-signup-error" className="mb-2 rounded bg-red-100 px-3 py-2 text-red-800">
+          {error}
+        </p>
+      )}
       <input
         id="wd-username"
         placeholder="username"

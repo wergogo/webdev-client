@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import * as client from "../../../client";
 import {
   emptyAssignment,
   useAssignmentsStore,
@@ -14,28 +15,48 @@ export default function AssignmentEditor() {
   const { cid, aid } = useParams();
   const courseId = String(cid);
   const assignmentId = String(aid);
+  const isNew = assignmentId === "new";
   const findAssignment = useAssignmentsStore((state) => state.findAssignment);
+  const setAssignments = useAssignmentsStore((state) => state.setAssignments);
   const addAssignment = useAssignmentsStore((state) => state.addAssignment);
   const updateAssignment = useAssignmentsStore(
     (state) => state.updateAssignment,
   );
-  const existing = findAssignment(assignmentId);
-  const [assignment, setAssignment] = useState<Assignment>(
-    existing ?? { ...emptyAssignment, course: courseId },
+  const [assignment, setAssignment] = useState<Assignment | null>(() =>
+    isNew
+      ? { ...emptyAssignment, course: courseId }
+      : (findAssignment(assignmentId) ?? null),
   );
   const { currentUser } = useAccountContext();
   const canEdit = currentUser?.role !== "STUDENT";
   const router = useRouter();
 
-  const save = () => {
-    if (existing) {
-      updateAssignment({ ...assignment, course: courseId });
+  useEffect(() => {
+    if (assignment) return;
+    const load = async () => {
+      const assignments: Assignment[] =
+        await client.findAssignmentsForCourse(courseId);
+      setAssignments(assignments);
+      setAssignment(assignments.find((a) => a._id === assignmentId) ?? null);
+    };
+    load();
+  }, [assignment, assignmentId, courseId, setAssignments]);
+
+  const save = async () => {
+    if (!assignment) return;
+    if (isNew) {
+      const created = await client.createAssignmentForCourse(courseId, assignment);
+      addAssignment(created);
     } else {
-      addAssignment({ ...assignment, course: courseId });
+      const saved = await client.updateAssignment(assignment);
+      updateAssignment(saved);
     }
     router.push(`/courses/${courseId}/assignments`);
   };
 
+  if (!assignment) {
+    return <p id="wd-assignments-editor-loading">Loading assignment…</p>;
+  }
   return (
     <div id="wd-assignments-editor" className="max-w-3xl">
       <label htmlFor="wd-name" className="mb-1 block text-sm">

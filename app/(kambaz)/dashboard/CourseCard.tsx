@@ -1,35 +1,31 @@
 import Link from "next/link";
 import Image from "next/image";
-import { useCoursesStore, type Course } from "../store/coursesStore";
-import { useEnrollmentsStore } from "../store/enrollmentsStore";
-import { useAccountContext } from "../account/AccountContext";
+import type { Course } from "../store/coursesStore";
 
 export default function CourseCard({
   course,
+  signedIn,
+  enrolled,
   onEdit,
+  onDelete,
+  onEnroll,
+  onUnenroll,
 }: {
   course: Course;
+  signedIn: boolean;
+  enrolled: boolean;
   onEdit: () => void;
+  onDelete: () => void;
+  onEnroll: () => void;
+  onUnenroll: () => void;
 }) {
-  const deleteCourse = useCoursesStore((state) => state.deleteCourse);
-  const enrollments = useEnrollmentsStore((state) => state.enrollments);
-  const enroll = useEnrollmentsStore((state) => state.enroll);
-  const unenroll = useEnrollmentsStore((state) => state.unenroll);
-  const { currentUser } = useAccountContext();
-  const enrolled =
-    !!currentUser &&
-    enrollments.some(
-      (enrollment) =>
-        enrollment.user === currentUser._id &&
-        enrollment.course === course._id,
-    );
   return (
     <div className="wd-dashboard-course w-[300px] max-w-full overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
       <Link
         href={`/courses/${course._id}/home`}
         className="wd-dashboard-course-link block text-neutral-900 no-underline"
         onClick={(event) => {
-          if (currentUser && !enrolled) event.preventDefault();
+          if (signedIn && !enrolled) event.preventDefault();
         }}
       >
         <Image
@@ -69,12 +65,12 @@ export default function CourseCard({
             className="ms-2 inline-flex items-center justify-center rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
             onClick={(event) => {
               event.preventDefault();
-              deleteCourse(course._id);
+              onDelete();
             }}
           >
             Delete
           </button>
-          {currentUser &&
+          {signedIn &&
             (enrolled ? (
               <button
                 type="button"
@@ -82,7 +78,7 @@ export default function CourseCard({
                 className="ms-2 inline-flex items-center justify-center rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white"
                 onClick={(event) => {
                   event.preventDefault();
-                  unenroll(currentUser._id, course._id);
+                  onUnenroll();
                 }}
               >
                 Unenroll
@@ -94,7 +90,7 @@ export default function CourseCard({
                 className="ms-2 inline-flex items-center justify-center rounded bg-green-600 px-3 py-1.5 text-sm font-medium text-white"
                 onClick={(event) => {
                   event.preventDefault();
-                  enroll(currentUser._id, course._id);
+                  onEnroll();
                 }}
               >
                 Enroll
