@@ -19,8 +19,6 @@ export default function Dashboard() {
   const deleteCourse = useCoursesStore((state) => state.deleteCourse);
   const enrollments = useEnrollmentsStore((state) => state.enrollments);
   const setEnrollments = useEnrollmentsStore((state) => state.setEnrollments);
-  const addEnrollment = useEnrollmentsStore((state) => state.addEnrollment);
-  const removeEnrollment = useEnrollmentsStore((state) => state.removeEnrollment);
   const { currentUser } = useAccountContext();
   const [course, setCourse] = useState<Course>(emptyCourse);
   const [showAllCourses, setShowAllCourses] = useState(false);
@@ -72,18 +70,25 @@ export default function Dashboard() {
     deleteCourse(courseId);
   };
 
+  const refetchCourses = async () => {
+    setEnrollments(await client.findMyEnrollments());
+    setCourses(
+      showAllCourses
+        ? await client.fetchAllCourses()
+        : await client.findMyCourses(),
+    );
+  };
+
   const onEnroll = async (courseId: string) => {
     if (!currentUser) return;
-    addEnrollment(await client.enrollIntoCourse(currentUser._id, courseId));
+    await client.enrollIntoCourse(currentUser._id, courseId);
+    await refetchCourses();
   };
 
   const onUnenroll = async (courseId: string) => {
     if (!currentUser) return;
     await client.unenrollFromCourse(currentUser._id, courseId);
-    removeEnrollment(currentUser._id, courseId);
-    if (!showAllCourses) {
-      deleteCourse(courseId);
-    }
+    await refetchCourses();
   };
 
   return (

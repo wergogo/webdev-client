@@ -2,56 +2,54 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { FaUserCircle } from "react-icons/fa";
 import {
   emptyUser,
   useAccountContext,
   type User,
 } from "../../../../account/AccountContext";
-import * as accountClient from "../../../../account/client";
-import * as coursesClient from "../../../client";
-import { useUsersStore } from "../../../../store/usersStore";
+import * as client from "../../../client";
+import PeopleTable from "../Table";
 
-export default function PeopleTable() {
+export default function People() {
   const { cid } = useParams();
   const courseId = String(cid);
-  const users = useUsersStore((state) => state.users);
-  const setUsers = useUsersStore((state) => state.setUsers);
-  const addUser = useUsersStore((state) => state.addUser);
-  const updateUser = useUsersStore((state) => state.updateUser);
-  const removeUser = useUsersStore((state) => state.removeUser);
+  const [users, setUsers] = useState<User[]>([]);
   const { currentUser } = useAccountContext();
   const canEdit = currentUser?.role !== "STUDENT";
   const [person, setPerson] = useState<User>(emptyUser);
 
-  useEffect(() => {
-    const load = async () => {
-      setUsers(await accountClient.findUsersForCourse(courseId));
-    };
-    load();
-  }, [courseId, setUsers]);
-
-  const addPerson = async () => {
-    if (person.firstName.trim() === "" && person.lastName.trim() === "") return;
-    const created = await accountClient.createUserForCourse(courseId, person);
-    addUser(created);
-    setPerson(emptyUser);
+  const fetchUsers = async () => {
+    setUsers(await client.findUsersForCourse(courseId));
   };
 
-  const updatePerson = async () => {
-    if (!person._id) return;
-    const saved = await accountClient.updateUser(person);
-    updateUser(saved);
+  useEffect(() => {
+    const load = async () => {
+      setUsers(await client.findUsersForCourse(courseId));
+    };
+    load();
+  }, [courseId]);
+
+  const addPerson = async () => {
+    const first = person.firstName.trim();
+    const last = person.lastName.trim();
+    if (first === "" && last === "") return;
+    const username = `${first}${last}`.toLowerCase().replace(/\s+/g, "");
+    await client.createUserForCourse(courseId, {
+      ...person,
+      username: `${username}${Date.now()}`,
+      password: "password123",
+    });
     setPerson(emptyUser);
+    fetchUsers();
   };
 
   const removePerson = async (userId: string) => {
-    await coursesClient.unenrollFromCourse(userId, courseId);
-    removeUser(userId);
+    await client.unenrollFromCourse(userId, courseId);
+    fetchUsers();
   };
 
   return (
-    <div id="wd-people-table" className="overflow-x-auto">
+    <div id="wd-people">
       {canEdit && (
         <div id="wd-people-form" className="mb-3 flex flex-wrap items-center gap-2">
           <input
@@ -93,63 +91,13 @@ export default function PeopleTable() {
           >
             Add
           </button>
-          <button
-            type="button"
-            id="wd-update-person-click"
-            className="rounded bg-yellow-400 px-3 py-1 text-sm font-medium"
-            onClick={updatePerson}
-          >
-            Update
-          </button>
         </div>
       )}
-      <table className="w-full border-collapse text-left text-sm">
-        <thead>
-          <tr className="border-b border-neutral-300">
-            <th className="p-2">Name</th>
-            <th className="p-2">Login ID</th>
-            <th className="p-2">Section</th>
-            <th className="p-2">Role</th>
-            <th className="p-2">Last Activity</th>
-            <th className="p-2">Total Activity</th>
-            {canEdit && <th className="p-2">Actions</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((user) => (
-            <tr key={user._id} className="odd:bg-neutral-50">
-              <td className="wd-full-name p-2 text-nowrap">
-                <FaUserCircle className="me-2 inline text-4xl text-neutral-500" />
-                <span className="wd-first-name">{user.firstName}</span>{" "}
-                <span className="wd-last-name">{user.lastName}</span>
-              </td>
-              <td className="wd-login-id p-2">{user.loginId}</td>
-              <td className="wd-section p-2">{user.section}</td>
-              <td className="wd-role p-2">{user.role}</td>
-              <td className="wd-last-activity p-2">{user.lastActivity}</td>
-              <td className="wd-total-activity p-2">{user.totalActivity}</td>
-              {canEdit && (
-                <td className="p-2 text-nowrap">
-                  <button
-                    type="button"
-                    className="wd-edit-person-click me-2 rounded bg-yellow-400 px-2 py-0.5 text-xs"
-                    onClick={() => setPerson(user)}
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="wd-remove-person-click rounded bg-red-600 px-2 py-0.5 text-xs text-white"
-                    onClick={() => removePerson(user._id)}
-                  >
-                    Remove
-                  </button>
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <PeopleTable
+        users={users}
+        fetchUsers={fetchUsers}
+        onRemove={canEdit ? removePerson : undefined}
+      />
     </div>
   );
 }

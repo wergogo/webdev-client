@@ -2,6 +2,7 @@ import axios from "axios";
 import type { Course } from "../store/coursesStore";
 import type { CourseModule } from "../store/modulesStore";
 import type { Assignment } from "../store/assignmentsStore";
+import type { User } from "../account/AccountContext";
 
 const axiosWithCredentials = axios.create({ withCredentials: true });
 const HTTP_SERVER = process.env.NEXT_PUBLIC_HTTP_SERVER;
@@ -26,10 +27,7 @@ export const findCourseById = async (courseId: string) => {
 };
 
 export const createCourse = async (course: Course) => {
-  const { data } = await axiosWithCredentials.post(
-    `${USERS_API}/current/courses`,
-    course,
-  );
+  const { data } = await axiosWithCredentials.post(COURSES_API, course);
   return data;
 };
 
@@ -108,5 +106,15 @@ export const unenrollFromCourse = async (userId: string, courseId: string) => {
   const { data } = await axiosWithCredentials.delete(
     `${USERS_API}/${userId}/courses/${courseId}`,
   );
+  return data;
+};
+
+export const findUsersForCourse = async (courseId: string) => {
+  const response = await axios.get(`${COURSES_API}/${courseId}/users`);
+  return response.data;
+};
+
+export const createUserForCourse = async (courseId: string, user: User) => {
+  const { data } = await axios.post(`${COURSES_API}/${courseId}/users`, user);
   return data;
 };
