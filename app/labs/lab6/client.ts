@@ -11,7 +11,7 @@ export type Todo = {
 };
 
 export const fetchConnectionStatus = async () => {
-  const response = await axios.get(`${LAB6_API}/connection`);
+  const response = await axios.get(`${LAB6_API}/status`);
   return response.data;
 };
 
