@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Kambaz Quizzes (client)
 
-## Getting Started
+Kambaz is a Canvas-style learning management system built during CS 5610 Web Development (Fall 2026).
+This final project adds **Quizzes**. Faculty create, edit, preview, publish, and delete quizzes.
+Students take them, get graded right away, and can review their last attempt.
 
-First, run the development server:
+- Team: Junping Zhu (CS 5610, section 09)
+- Server repository: https://github.com/wergogo/webdev-server
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Zustand, Axios, and react-quill-new for the rich text editors.
+The API is Node.js, Express, and MongoDB.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Run locally
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Start the server first. It listens on http://localhost:4000.
+2. Create `.env.development` in this folder:
 
-## Learn More
+   ```
+   NEXT_PUBLIC_HTTP_SERVER=http://localhost:4000
+   ```
 
-To learn more about Next.js, take a look at the following resources:
+3. Install and start:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+4. Open http://localhost:3000 and sign in.
 
-## Deploy on Vercel
+## Test accounts (seed data)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Role    | Username            | Password   |
+| ------- | ------------------- | ---------- |
+| Faculty | `nick_fury_faculty` | `fury123`  |
+| Student | `iron_man`          | `stark123` |
+| Admin   | `nick_fury`         | `fury123`  |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+

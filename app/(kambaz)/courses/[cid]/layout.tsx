@@ -57,10 +57,11 @@ export default function CoursesLayout({
   const blocked = !!currentUser && checked && !enrolled;
 
   useEffect(() => {
-    if (blocked) router.push("/dashboard");
-  }, [blocked, router]);
+    if (!currentUser) router.push("/account/signin");
+    else if (blocked) router.push("/dashboard");
+  }, [currentUser, blocked, router]);
 
-  if ((currentUser && !checked) || blocked) return null;
+  if (!currentUser || !checked || blocked) return null;
   return (
     <div id="wd-courses">
       <h2 className="text-2xl font-semibold text-red-600">

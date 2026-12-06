@@ -8,10 +8,12 @@ import type { User } from "../../../account/AccountContext";
 export default function PeopleTable({
   users = [],
   fetchUsers,
+  canEdit = true,
   onRemove,
 }: {
   users?: User[];
   fetchUsers: () => void;
+  canEdit?: boolean;
   onRemove?: (userId: string) => void;
 }) {
   const [showDetails, setShowDetails] = useState(false);
@@ -21,6 +23,7 @@ export default function PeopleTable({
       {showDetails && (
         <PeopleDetails
           uid={showUserId}
+          canEdit={canEdit}
           onClose={() => {
             setShowDetails(false);
             fetchUsers();

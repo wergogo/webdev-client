@@ -9,9 +9,11 @@ import { emptyUser, type User } from "../../../account/AccountContext";
 
 export default function PeopleDetails({
   uid,
+  canEdit = true,
   onClose,
 }: {
   uid: string | null;
+  canEdit?: boolean;
   onClose: () => void;
 }) {
   const [user, setUser] = useState<User>(emptyUser);
@@ -62,7 +64,7 @@ export default function PeopleDetails({
       </div>
       <hr />
       <div className="flex items-center gap-2 text-lg text-red-700">
-        {!editing && (
+        {canEdit && !editing && (
           <FaPencil
             onClick={() => setEditing(true)}
             className="wd-edit cursor-pointer text-base"
@@ -77,7 +79,7 @@ export default function PeopleDetails({
         {!editing && (
           <span
             className="wd-name cursor-pointer"
-            onClick={() => setEditing(true)}
+            onClick={() => setEditing(canEdit)}
           >
             {user.firstName} {user.lastName}
           </span>
@@ -131,13 +133,15 @@ export default function PeopleDetails({
       <b>Total Activity:</b>{" "}
       <span className="wd-total-activity">{user.totalActivity}</span>
       <hr />
-      <button
-        type="button"
-        onClick={() => deleteUser(uid)}
-        className="wd-delete float-end rounded bg-red-600 px-3 py-1 text-sm text-white"
-      >
-        Delete
-      </button>
+      {canEdit && (
+        <button
+          type="button"
+          onClick={() => deleteUser(uid)}
+          className="wd-delete float-end rounded bg-red-600 px-3 py-1 text-sm text-white"
+        >
+          Delete
+        </button>
+      )}
       <button
         type="button"
         onClick={onClose}

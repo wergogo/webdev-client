@@ -96,6 +96,7 @@ export default function People() {
       <PeopleTable
         users={users}
         fetchUsers={fetchUsers}
+        canEdit={canEdit}
         onRemove={canEdit ? removePerson : undefined}
       />
     </div>
