@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-const CLIENT_REPO = "https://github.com/wergogo/webdev-client";
-const SERVER_REPO = "https://github.com/wergogo/webdev-server";
+const CLIENT_REPO = "https://github.com/wergogo/webdev-client/tree/project";
+const SERVER_REPO = "https://github.com/wergogo/webdev-server/tree/project";
 
 export default function Landing() {
   return (
